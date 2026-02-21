@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Quantum Predictor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+<style>
+:root{
+--p:#38bdf8;
+--b:#fb7185;
+--t:#4ade80;
+--panel:#0f172a;
+}
+
+body{
+margin:0;
+background:radial-gradient(circle at top,#020617,#000);
+font-family:'Sarabun',sans-serif;
+color:#e5e7eb;
+user-select:none;
+}
+
+/* ===== BLINK ===== */
+@keyframes glowBlink{
+0%{box-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}
+50%{box-shadow:0 0 26px rgba(250,204,21,.95);transform:scale(1.2)}
+100%{box-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}
+}
+
+/* ===== LOGIN ===== */
+.login{
+max-width:380px;
+margin:120px auto;
+padding:30px;
+border-radius:24px;
+background:rgba(255,255,255,.08);
+backdrop-filter:blur(18px);
+box-shadow:0 0 80px rgba(56,189,248,.25);
+}
+.login h3{
+font-family:'Orbitron',sans-serif;
+font-weight:800;
+text-align:center;
+letter-spacing:2px;
+margin-bottom:20px;
+}
+.login input{
+width:100%;
+padding:12px;
+border-radius:14px;
+border:none;
+background:#020617;
+color:#fff;
+margin-bottom:12px;
+}
+.login button{
+width:100%;
+padding:12px;
+border-radius:16px;
+border:none;
+font-weight:900;
+background:linear-gradient(135deg,#38bdf8,#6366f1);
+color:#000;
+}
+
+/* ===== MAIN ===== */
+.app{
+max-width:540px;
+margin:20px auto;
+padding:24px;
+border-radius:30px;
+background:#020617;
+box-shadow:0 0 120px rgba(99,102,241,.25);
+}
+
+.header{
+text-align:center;
+font-family:'Orbitron',sans-serif;
+font-weight:900;
+letter-spacing:2px;
+}
+.sub{
+text-align:center;
+font-size:.85rem;
+color:#94a3b8;
+margin-bottom:10px;
+}
+
+.expired{
+color:#ef4444;
+font-weight:900;
+text-align:center;
+margin-bottom:10px;
+}
+
+.acc{
+text-align:center;
+font-size:1.4rem;
+font-weight:900;
+margin-bottom:8px;
+}
+.acc span{color:#38bdf8}
+
+/* ===== BIG BET ===== */
+.advice{
+margin:12px auto 16px;
+height:74px;
+border-radius:26px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-family:'Orbitron',sans-serif;
+font-size:42px;
+font-weight:900;
+letter-spacing:6px;
+border:2px solid #334155;
+}
+.advice.p{color:var(--p);border-color:var(--p)}
+.advice.b{color:var(--b);border-color:var(--b)}
+
+/* ===== STATS ===== */
+.stats{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:6px;
+margin-bottom:12px;
+}
+.stats div{
+background:var(--panel);
+border-radius:14px;
+padding:8px;
+text-align:center;
+font-weight:800;
+}
+
+/* ===== TABLE ===== */
+table{border-collapse:separate;border-spacing:6px;margin:auto}
+td{
+width:38px;height:38px;border-radius:12px;
+background:#020617;text-align:center;
+font-weight:900;font-size:16px;
+position:relative;
+box-shadow:inset 0 0 12px rgba(255,255,255,.08);
+}
+td span{position:relative;z-index:2}
+
+/* REAL */
+.p{color:var(--p);border:1px solid var(--p)}
+.b{color:var(--b);border:1px solid var(--b)}
+.t{color:var(--t);border:1px solid var(--t)}
+
+/* GHOST */
+.gp{color:var(--p);background:rgba(56,189,248,.18);border:1px dashed var(--p)}
+.gb{color:var(--b);background:rgba(251,113,133,.18);border:1px dashed var(--b)}
+
+/* BLINK SMALL BET */
+.pending{
+border:2px solid #facc15!important;
+animation:glowBlink 1s infinite;
+}
+
+/* MARK */
+.mark{
+position:absolute;inset:0;
+display:flex;align-items:center;justify-content:center;
+font-size:22px;opacity:.35;pointer-events:none;
+}
+.ok{color:#22c55e}
+.no{color:#ef4444}
+
+.btn{border-radius:18px;font-weight:900}
+</style>
+</head>
+
+<body>
+
+<div id="login" class="login">
+<h3>AI ACCESS</h3>
+<input id="userInput" placeholder="USER">
+<input id="passInput" type="password" placeholder="PASSWORD">
+<button onclick="go()">LOGIN</button>
+<div id="m" class="text-danger text-center mt-2"></div>
+</div>
+
+<div id="app" class="app d-none">
+<div class="header">AI QUANTUM PREDICTOR Adaptive Monte Carlo หมุน 65,000 รอบ V.Ultimate (แก้มังกร)</div>
+<div class="sub">Expiry : 5 มีนาคม พ.ศ. 2569</div>
+<div id="expiredMsg" class="expired d-none">❌ โปรแกรมหมดอายุแล้ว</div>
+
+<div class="acc">ACCURACY <span id="acc">0%</span></div>
+
+<div id="adv" class="advice">WAIT</div>
+
+<div class="stats">
+<div style="color:var(--p)">P <span id="cp">0</span></div>
+<div style="color:var(--b)">B <span id="cb">0</span></div>
+<div style="color:var(--t)">T <span id="ct">0</span></div>
+<div>TOTAL <span id="ca">0</span></div>
+</div>
+
+<table><tbody id="tb"></tbody></table>
+<div class="row g-2 mt-3">
+
+  <!-- แถวบน -->
+  <div class="col-4">
+    <button class="btn btn-info w-100 action" onclick="add('1')">P</button>
+  </div>
+
+  <div class="col-4">
+    <button class="btn btn-danger w-100 action" onclick="add('2')">B</button>
+  </div>
+
+  <div class="col-4">
+    <button class="btn btn-success w-100 action" onclick="add('0')">T</button>
+  </div>
+
+  <!-- แถวกลาง -->
+  <div class="col-6">
+    <button class="btn btn-secondary w-100 action" onclick="undo()">UNDO</button>
+  </div>
+
+  <div class="col-6">
+    <button class="btn btn-warning w-100 action" onclick="ai()">
+      AI สุ่มความแม่นยำสูงสุด
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="col-12 mt-2">
+    <div class="progress" style="height:18px;">
+      <div id="aiBar"
+           class="progress-bar progress-bar-striped progress-bar-animated"
+           style="width:0%">0%</div>
+    </div>
+  </div>
+
+  <!-- RESET -->
+  <div class="col-12">
+    <button class="btn btn-dark w-100 action" onclick="reset()">RESET</button>
+  </div>
+
+</div>
+
+
+<script>
+const EXPIRY_DATE=new Date('2026-03-05T23:59:59'); // 5 มีนาคม พ.ศ. 2569
+const R=6,C=13;
+
+let h=[],g=[];
+let aiRunning = false; 
+let lossCount = 0;
+let antiMode = true;
+
+let lastMode = null;
+
+// ===== Dynamic Risk Dampener =====
+let loseStreak = 0;
+let riskLevel  = 1;   // 1 = เต็มแรง
+
+
+
+// ===== DOM CACHE (ต้องวางตรงนี้) =====
+const tb = document.getElementById("tb");
+const adv = document.getElementById("adv");
+const acc = document.getElementById("acc");
+const cp = document.getElementById("cp");
+const cb = document.getElementById("cb");
+const ct = document.getElementById("ct");
+const ca = document.getElementById("ca");
+const expiredMsg = document.getElementById("expiredMsg");
+
+function isExpired(){ return new Date() > EXPIRY_DATE }
+
+function go(){
+
+  const user = document.getElementById("userInput").value.trim();
+  const pass = document.getElementById("passInput").value.trim();
+  const msg  = document.getElementById("m");
+
+  if(user === "1234" && pass === "1234"){
+      document.getElementById("login").classList.add('d-none');
+      document.getElementById("app").classList.remove('d-none');
+  }else{
+      msg.innerText = "USER หรือ PASSWORD ไม่ถูกต้อง";
+  }
+}
+
+function lockIfExpired(){
+if(isExpired()){
+expiredMsg.classList.remove('d-none');
+document.querySelectorAll('.action').forEach(b=>b.disabled=true);
+}
+}
+
+function add(v){
+
+  if(isExpired()) return;
+  if(h.length >= R*C) return;
+
+  // บันทึกผลจริงก่อน
+  h.push(v);
+
+
+// ===== อัปเดต lose streak =====
+let lastIndex = h.length - 1;
+
+if(g[lastIndex] !== undefined && v !== '0'){
+   if(v === g[lastIndex]){
+      loseStreak = 0;
+      riskLevel = Math.min(riskLevel + 0.2, 1);  // ชนะ → ค่อยๆ ฟื้น
+   }else{
+      loseStreak++;
+      if(loseStreak >= 2) riskLevel = 0.6;
+      if(loseStreak >= 4) riskLevel = 0.4;
+   }
+}
+
+  // 👉 สร้าง prediction ช่องถัดไปทันที
+  let nextIndex = h.length;
+
+if(g[nextIndex] === undefined){
+   let reverseSignal = getReverseSignal();
+
+   if(!reverseSignal){
+      reverseSignal = Math.random() > .5 ? '1' : '2';
+   }
+
+   g[nextIndex] = reverseSignal;
+}
+
+  draw();
+
+  // ให้ Monte Carlo คิดทับแบบ background
+  setTimeout(() => ai(), 0);
+}
+
+
+
+
+
+function reset(){
+  if(!isExpired()){
+    h = [];
+    g = [];
+
+    const bar = document.getElementById("aiBar");
+    if(bar){
+      bar.style.width = "0%";
+      bar.innerText = "0%";
+    }
+
+    draw();
+  }
+}
+
+function undo(){
+  if(isExpired()) return;
+  if(h.length === 0) return;
+
+  let lastIndex = h.length - 1;
+
+  h.splice(lastIndex, 1);   // ลบผลจริงช่องนั้น
+  g.splice(lastIndex, 1);   // ลบ prediction ช่องเดียวกัน
+
+  draw();
+
+  // สร้าง prediction ใหม่ของช่องปัจจุบัน
+  setTimeout(() => ai(), 0);
+}
+
+function getLossStreak(){
+   let streak = 0;
+
+   for(let i = h.length - 1; i >= 0; i--){
+      if(h[i] === '0') continue;
+      if(g[i] === undefined) break;
+
+      if(h[i] !== g[i]) streak++;
+      else break;
+   }
+
+   return streak;
+}
+
+function getReverseSignal(){
+
+   let recent = h.slice().reverse().find(x => x !== '0');
+
+   if(!recent) return null;
+
+   return recent === '1' ? '2' : '1';
+}
+
+function detectRegime(){
+
+   let s = h.filter(x=>x!=='0');
+   if(s.length < 6) return 'neutral';
+
+   let trend = 0;
+   for(let i=s.length-1;i>0;i--){
+      if(s[i]===s[i-1]) trend++;
+      else break;
+   }
+
+   let chop = 0;
+   for(let i=s.length-1;i>0;i--){
+      if(s[i]!==s[i-1]) chop++;
+      else break;
+   }
+
+   if(trend >= 3) return 'trend';
+   if(chop >= 3) return 'chop';
+   return 'neutral';
+}
+
+function getVolatility(){
+
+   let s = h.filter(x=>x!=='0');
+   if(s.length < 8) return 0;
+
+   let changes = 0;
+   for(let i=1;i<s.length;i++){
+      if(s[i] !== s[i-1]) changes++;
+   }
+
+   return changes / s.length;
+}
+
+function detectTrendDepth(){
+   let s = h.filter(x=>x!=='0');
+   if(s.length < 2) return 0;
+
+   let depth = 0;
+   for(let i=s.length-1;i>0;i--){
+      if(s[i]===s[i-1]) depth++;
+      else break;
+   }
+   return depth;
+}
+
+function analyzeRunStructureDetailed(){
+
+   let s = h.filter(x => x !== '0');
+   if(s.length < 4) return null;
+
+   let runs = [];
+   let directions = [];
+   let current = 1;
+
+   for(let i=1;i<s.length;i++){
+      if(s[i] === s[i-1]){
+         current++;
+      }else{
+         runs.push(current);
+         directions.push(s[i-1]);
+         current = 1;
+      }
+   }
+
+   runs.push(current);
+   directions.push(s[s.length-1]);
+
+   let lastRun = runs[runs.length-1] || 1;
+   let prevRun = runs[runs.length-2] || 0;
+   let prev2Run = runs[runs.length-3] || 0;
+
+   let avgRun = runs.reduce((a,b)=>a+b,0) / runs.length;
+   let maxRun = Math.max(...runs);
+
+   let expanding = lastRun > prevRun;
+   let contracting = lastRun < prevRun;
+   let accelerating = lastRun > prevRun && prevRun > prev2Run;
+   let decelerating = lastRun < prevRun && prevRun < prev2Run;
+
+   let dominance = lastRun / (avgRun || 1);
+
+   let transitions = runs.length - 1;
+   let transitionDensity = transitions / s.length;
+
+   let exhaustionScore = 0;
+
+   if(lastRun >= avgRun * 1.5) exhaustionScore++;
+   if(contracting) exhaustionScore++;
+   if(decelerating) exhaustionScore++;
+   if(lastRun >= 6) exhaustionScore++;
+
+   return {
+      runs,
+      lastRun,
+      prevRun,
+      avgRun,
+      maxRun,
+      expanding,
+      contracting,
+      accelerating,
+      decelerating,
+      dominance,
+      transitionDensity,
+      exhaustionScore
+   };
+}
+
+
+function marketState(){
+
+   let s = h.filter(x=>x!=='0');
+   if(s.length < 8) return 'neutral';
+
+   let trendDepth = detectTrendDepth();
+   let vol = getVolatility();
+
+   let last6 = s.slice(-6);
+   let p = last6.filter(x=>x==='1').length;
+   let b = last6.filter(x=>x==='2').length;
+   let imbalance = Math.abs(p-b)/6;
+
+   if(trendDepth >= 6 && imbalance > 0.5)
+      return 'strong_trend';
+
+   if(trendDepth >= 3 && imbalance > 0.35)
+      return 'weak_trend';
+
+   if(vol > 0.70)
+      return 'chaos';
+
+   if(vol > 0.45)
+      return 'chop';
+
+   return 'neutral';
+}
+
+let lastFinal = null;
+let inertiaCounter = 0;
+
+function applyInertia(signal){
+
+   if(lastFinal === null){
+      lastFinal = signal;
+      return signal;
+   }
+
+   if(signal !== lastFinal){
+
+      inertiaCounter++;
+
+      if(inertiaCounter < 2){
+         return lastFinal;
+      }
+
+      inertiaCounter = 0;
+   }
+
+   lastFinal = signal;
+   return signal;
+}
+
+async function ai(){
+
+  // 🔒 LOCK
+  if(aiRunning) return;
+  aiRunning = true;
+
+  try {
+
+    if(isExpired()) return;
+
+    let targetIndex = h.length;
+
+    const TOTAL = 65000;
+    const CHUNK = 300;
+
+    const bar = document.getElementById("aiBar");
+
+    let reverseSignal = getReverseSignal();
+    if(!reverseSignal){
+       reverseSignal = Math.random() > .5 ? '1' : '2';
+    }
+
+    if(g[targetIndex] === undefined){
+       g[targetIndex] = reverseSignal;
+       draw();
+    }
+
+    let scoreP = 0;
+    let scoreB = 0;
+    let matches = 0;
+
+    let dynamicPrefix = 5;
+    if(riskLevel <= 0.6) dynamicPrefix = 4;
+    if(riskLevel <= 0.4) dynamicPrefix = 3;
+
+    let start = Math.max(0, h.length - dynamicPrefix);
+    let prefix = h.slice(start).filter(x => x !== '0');
+
+    for(let t=0; t<TOTAL; t+=CHUNK){
+
+      for(let k=0; k<CHUNK; k++){
+
+        let ok = true;
+
+        for(let i=0;i<prefix.length;i++){
+          let r = Math.random() > .5 ? '1':'2';
+          if(r !== prefix[i]){
+            ok = false;
+            break;
+          }
+        }
+
+        if(ok){
+          matches++;
+          let next = Math.random() > .5 ? '1':'2';
+          if(next === '1') scoreP++;
+          else scoreB++;
+        }
+      }
+
+      if(bar){
+        let percent = Math.floor(t/TOTAL*100);
+        bar.style.width = percent+"%";
+        bar.innerText = percent+"%";
+      }
+
+      await new Promise(r=>setTimeout(r,0));
+
+      // 🛑 RACE GUARD
+      if(targetIndex !== h.length){
+         return;
+      }
+    }
+
+    if(bar){
+      bar.style.width="100%";
+      bar.innerText="100%";
+    }
+
+    let confidence = matches === 0 
+       ? 0.5 
+       : Math.max(scoreP,scoreB)/(scoreP+scoreB);
+
+    let mainSignal = scoreP >= scoreB ? '1' : '2';
+
+    let state = marketState();
+    let final;
+
+    switch(state){
+
+       case 'strong_trend':
+          final = mainSignal;
+          break;
+
+       case 'weak_trend':
+          final = confidence >= 0.60
+             ? mainSignal
+             : reverseSignal;
+          break;
+
+       case 'chop':
+          final = mainSignal === '1' ? '2' : '1';
+          break;
+
+       case 'chaos':
+          final = reverseSignal;
+          break;
+
+       default:
+          final = confidence >= 0.58
+             ? mainSignal
+             : reverseSignal;
+    }
+// ===== ANALYZE STRUCTURE FIRST =====
+let structure = analyzeRunStructureDetailed();
+
+// ===== CONTINUATION OVERRIDE (กันสวนปลายมังกรผิดจังหวะ) =====
+if(structure){
+
+   let clean = h.filter(x=>x!=='0');
+   let dragon = clean[clean.length - 1];
+
+   if(
+      structure.lastRun >= 7 &&
+      structure.transitionDensity < 0.25 &&
+      !structure.decelerating &&
+      !structure.contracting &&
+      structure.dominance > 1.6
+   ){
+      final = dragon;   // ตามมังกรทันที
+   }
+}
+
+// ===== STRUCTURE DECISION ENGINE (PRIORITY ENGINE) =====
+if(structure && h.length){
+
+   let clean = h.filter(x=>x!=='0');
+   let dragon = clean[clean.length - 1];
+
+   // 🧨 HARD STOP 9+
+   if(
+      structure.lastRun >= 9 &&
+      structure.transitionDensity < 0.30
+   ){
+      final = dragon === '1' ? '2' : '1';
+   }
+
+   // 🧱 SOFT BRAKE 7–8
+   else if(
+      structure.lastRun >= 7 &&
+      structure.decelerating &&
+      structure.dominance > 1.5
+   ){
+      final = dragon === '1' ? '2' : '1';
+   }
+
+   // 🛑 EXHAUSTION
+   else if(
+      structure.lastRun >= 6 &&
+      structure.dominance >= 1.8 &&
+      (structure.decelerating || structure.contracting)
+   ){
+      final = dragon === '1' ? '2' : '1';
+   }
+
+   // 🐉 DRAGON SHIELD
+   else if(
+      structure.lastRun >= 5 &&
+      structure.expanding &&
+      !structure.decelerating &&
+      structure.transitionDensity < 0.35
+   ){
+      final = dragon;
+   }
+
+   // ⚡ MOMENTUM EARLY
+   else if(
+      structure.lastRun >= 3 &&
+      structure.accelerating &&
+      structure.transitionDensity < 0.40
+   ){
+      final = dragon;
+   }
+
+   // 🔄 HIGH TRANSITION MARKET
+   else if(
+      structure.transitionDensity > 0.60
+   ){
+      final = dragon === '1' ? '2' : '1';
+   }
+}
+    let streak = getLossStreak();
+    if(streak >= 4){
+       final = reverseSignal;
+    }
+
+
+    final = applyInertia(final);
+
+    if(targetIndex !== h.length){
+       return;
+    }
+
+    g[targetIndex] = final;
+    lastMode = final === mainSignal ? 'main' : 'reverse';
+    draw();
+
+  } finally {
+
+    aiRunning = false;   // 🔓 ปลดเสมอ
+
+  }
+}
+function draw(){
+
+tb.innerHTML='';
+let win=0,total=0,p=0,b=0,ti=0;
+let pending=h.length,blinkUsed=false;
+
+adv.className='advice';
+
+if(g[pending]){
+   adv.innerText = g[pending]=='1'?'P':'B';
+   adv.classList.add(g[pending]=='1'?'p':'b');
+}
+else if(h.length === 0){
+   adv.innerText='WAIT';
+}
+
+for(let r=0;r<R;r++){
+  let tr = document.createElement('tr');
+
+  for(let c=0;c<C;c++){
+
+    let i = c*R + r;
+    let td = document.createElement('td');
+
+    // ====== มีผลจริง ======
+    if(h[i]){
+
+      let s = document.createElement('span');
+
+      if(h[i]=='1'){
+          td.className='p';
+          s.innerText='P';
+          p++;
+      }
+      else if(h[i]=='2'){
+          td.className='b';
+          s.innerText='B';
+          b++;
+      }
+      else{
+          td.className='t';
+          s.innerText='T';
+          ti++;
+      }
+
+      td.appendChild(s);
+
+      // คิด % เฉพาะ P/B
+      if(h[i] !== '0' && g[i] !== undefined){
+
+          total++;
+          let ok = (h[i] === g[i]);
+          if(ok) win++;
+
+          td.innerHTML += `
+            <div class="mark ${ok?'ok':'no'}">
+              ${ok?'✓':'✕'}
+            </div>
+          `;
+      }
+    }
+
+    // ====== Ghost Prediction ======
+    else if(g[i]){
+
+      td.className = g[i]=='1' ? 'gp' : 'gb';
+      td.innerHTML = `<span>${g[i]=='1'?'P':'B'}</span>`;
+
+      if(i===pending && !blinkUsed){
+        td.classList.add('pending');
+        blinkUsed = true;
+      }
+    }
+
+    tr.appendChild(td);
+  }
+
+  tb.appendChild(tr);
+}
+
+acc.innerText = total ? Math.round(win/total*100)+'%' : '0%';
+cp.innerText=p;
+cb.innerText=b;
+ct.innerText=ti;
+ca.innerText=h.length;
+}
+
+
+draw();
+lockIfExpired();
+
+
+</script>
+
+</body>
+</html>
+
+
